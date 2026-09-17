@@ -9,6 +9,7 @@
 
 u32 timer = 0;
 u16 gameState = GAME_ACTIVE;
+Vector2 cameraPos = {0, 0};
 
 PlayerChar players[4];
 
@@ -20,7 +21,6 @@ s8 negate(u8 bool){
 }
 
 u16 inputDown[4] = {0, 0, 0, 0}; u16 inputPressed[4] = {0, 0, 0, 0};
-
 void inputHandler(u16 joy, u16 change, u16 state){
 	if(joy > JOY_4) return;
 	//if(joy != JOY_1) return;
@@ -41,15 +41,15 @@ void hInterrupt(){
 
 	//subScroll += 4 * HINT_COUNT;
 
-	if(currScanline >= 94)
-		VDP_setHorizontalScroll(BG_A, (currScanline >> 1) - 80);
+	if(currScanline >= 102)
+		VDP_setHorizontalScroll(BG_A, (currScanline >> 1) - 80 - cameraPos.x);
 
 	if(between(currScanline, 72, 136))
-		VDP_setHorizontalScroll(BG_B, (currScanline >> 1) - 48);
+		VDP_setHorizontalScroll(BG_B, (currScanline >> 1) - 48 - cameraPos.x);
 }
 
 void vInterrupt(){
-	VDP_setHorizontalScroll(BG_A, 0); VDP_setHorizontalScroll(BG_B, 0);
+	VDP_setHorizontalScroll(BG_A, -cameraPos.x); VDP_setHorizontalScroll(BG_B, -cameraPos.x);
 	currScanline = 0;
 	//subScroll = 0;
 }
@@ -135,6 +135,9 @@ int main(bool hardReset){
 		//VDP_setHorizontalScroll(BG_A, timer >> 1);
 		//VDP_setVerticalScroll(BG_A, timer >> 2);
 
+		VDP_setVerticalScroll(BG_A, -cameraPos.y);
+		VDP_setVerticalScroll(BG_B, -cameraPos.y);
+
 		if(inputPressed[0] & BUTTON_START)
 			gameState = gameState == GAME_ACTIVE ? GAME_PAUSE : GAME_ACTIVE;
 
@@ -165,7 +168,7 @@ s16 ballVel[3] = {0, 0, 0};
 
 void updatePlayer(PlayerChar* plr);
 void gameLoop(){
-	ballVel[1] -= 4;
+	ballVel[1] -= 5;
 	ballSubPos[0] += ballVel[0]; ballSubPos[1] += ballVel[1]; ballSubPos[2] += ballVel[2]; 
 	if(!between(ballSubPos[0], -255, 255)){
 		ballPos.x += negate(ballSubPos[0] < 0);
@@ -180,8 +183,8 @@ void gameLoop(){
 		ballSubPos[2] -= (abs(ballSubPos[2]) >> 8) * 256 * negate(ballSubPos[2] < 0);
 	}
 
-	if(!between(ballPos.x, 12, 308)){
-		ballPos.x = ballPos.x < 160 ? 13 : 307;
+	if(!between(ballPos.x, -12, 332)){
+		ballPos.x = ballPos.x < 160 ? -11 : 331;
 		ballSubPos[0] = 0;
 		ballVel[0] = -ballVel[0];
 	}
@@ -196,8 +199,10 @@ void gameLoop(){
 		ballY = 0;
 	}
 
-	ballEntity->pos = (Vector2){ballPos.x - 12, ballPos.y - ballY - 22};
-	shadowEntity->pos = (Vector2){ballPos.x - 12, ballPos.y - 4};
+	cameraPos.x = min(max(between(ballPos.x, 112, 208) ? 0 : ballPos.x - 160 + (48 * negate(ballPos.x > 160)), -80), 80);
+
+	ballEntity->pos = (Vector2){ballPos.x - 12 - cameraPos.x, ballPos.y - ballY - 22 - cameraPos.y};
+	shadowEntity->pos = (Vector2){ballPos.x - 12 - cameraPos.x, ballPos.y - 4 - cameraPos.y};
 
 	for(int i=0; i < 4; i++){
 		if(players[i].character > 0) updatePlayer(&players[i]);
@@ -273,17 +278,17 @@ void updatePlayer(PlayerChar* plr){
 	}
 
 	plr->plrEntity->pos = (Vector2){
-		plr->pos.x + plr->sprOffset.x, 
+		plr->pos.x + plr->sprOffset.x - cameraPos.x, 
 		//plr->pos.y + plr->sprOffset.y - 12 * (plr->hitTimer > 0)
-		plr->pos.y + plr->sprOffset.y + ((plr->hitTimer * (plr->hitTimer - 32)) >> 4)
+		plr->pos.y + plr->sprOffset.y + ((plr->hitTimer * (plr->hitTimer - 32)) >> 4) - cameraPos.y
 	};
 	if(plr->shadowEntity)
-		plr->shadowEntity->pos = (Vector2){plr->pos.x - 12, plr->pos.y - 4};
+		plr->shadowEntity->pos = (Vector2){plr->pos.x - 12 - cameraPos.x, plr->pos.y - 4 - cameraPos.y};
 
 	if(between(ballPos.x - plr->pos.x, -12, 12) && between(ballPos.y - plr->pos.y, -12, 12) && ballY < 16){
 		plr->hitTimer = 32;
-		ballVel[1] = 360; 
-		ballVel[0] = negate((plr->character & CHAR_TEAM) > 0) * 180 + (ballPos.x - plr->pos.x) * 4;
+		ballVel[1] = 420; 
+		ballVel[0] = negate((plr->character & CHAR_TEAM) > 0) * 280 + (ballPos.x - plr->pos.x) * 4;
 		ballVel[2] += (ballPos.y - plr->pos.y) * 16;
 		ballY = 16;
 	}
