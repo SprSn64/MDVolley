@@ -57,7 +57,7 @@ void vInterrupt(){
 //TILE_ATTR_FULL(palette, priority, vflip, hflip, tile)
 void gameLoop();
 u16 textTileLoc; u16 playerTileLoc; u16 ballTileLoc; u16 ballShadowLoc;
-u16 freakTileLoc;
+u16 freakTileLoc; u16 maidTileLoc;
 
 Entity* playerEntity[2] = {NULL, NULL}; Entity* playerShadow[2] = {NULL, NULL};
 Entity* ballEntity = NULL; Entity* shadowEntity = NULL;
@@ -78,6 +78,7 @@ int main(bool hardReset){
 	ballShadowLoc = loadTile(ballShadow, 3);
 
 	freakTileLoc = loadTile(freakTiles, 9);
+	maidTileLoc = loadTile(maidTiles, 15);
 
 	//VDP_loadTileData(girlJumpTiles, playerTileLoc, 15, 0);
 
@@ -111,7 +112,7 @@ int main(bool hardReset){
 
 	players[0] = (PlayerChar){NULL, NULL, CHARCONTROL_JOY1, CHAR_GIRL, (Vector2){80, 140}, (Vector2){0, 0}, (Vector2){0, 0}, (Vector2){-12, -32}, 0};
 	players[1] = (PlayerChar){NULL, NULL, CHARCONTROL_JOY2, CHAR_FREAK, (Vector2){80, 180}, (Vector2){0, 0}, (Vector2){0, 0}, (Vector2){-12, -24}, 0};
-	players[2] = (PlayerChar){NULL, NULL, CHARCONTROL_CPU, CHAR_GIRL | CHAR_TEAM, (Vector2){240, 140}, (Vector2){0, 0}, (Vector2){0, 0}, (Vector2){-12, -32}, 0};
+	players[2] = (PlayerChar){NULL, NULL, CHARCONTROL_CPU, CHAR_GIRL | CHAR_TEAM, (Vector2){240, 140}, (Vector2){0, 0}, (Vector2){0, 0}, (Vector2){-12, -38}, 0};
 	players[3] = (PlayerChar){NULL, NULL, CHARCONTROL_NONE, CHAR_NONE, (Vector2){80, 180}, (Vector2){0, 0}, (Vector2){0, 0}, (Vector2){-12, -32}, 0};
 
 	ballEntity = addEntity(200, 64, BHV_NONE, SPRITE_SIZE(3, 3), TILE_ATTR_FULL(PAL0, 0, 0, 0, ballTileLoc));
@@ -122,8 +123,8 @@ int main(bool hardReset){
 	players[1].plrEntity = addEntity(200, 80, BHV_NONE, SPRITE_SIZE(3, 3), TILE_ATTR_FULL(PAL1, 0, 0, 0, freakTileLoc));
 	//addEntity(0, 24, BHV_LINK, SPRITE_SIZE(3, 1), TILE_ATTR_FULL(PAL1, 0, 0, 1, playerTileLoc + 9));
 
-	players[2].plrEntity = addEntity(200, 160, BHV_NONE, SPRITE_SIZE(3, 3), TILE_ATTR_FULL(PAL1, 0, 0, 0, playerTileLoc));
-	addEntity(0, 24, BHV_LINK, SPRITE_SIZE(3, 1), TILE_ATTR_FULL(PAL1, 0, 0, 0, playerTileLoc + 9));
+	players[2].plrEntity = addEntity(200, 160, BHV_NONE, SPRITE_SIZE(3, 3), TILE_ATTR_FULL(PAL2, 0, 0, 0, maidTileLoc));
+	addEntity(0, 24, BHV_LINK, SPRITE_SIZE(3, 2), TILE_ATTR_FULL(PAL2, 0, 0, 0, maidTileLoc + 9));
 
 	shadowEntity = addEntity(160, 120, BHV_NONE, SPRITE_SIZE(3, 1), TILE_ATTR_FULL(PAL0, 0, 0, 0, ballShadowLoc));
 	players[0].shadowEntity = addEntity(160, 120, BHV_NONE, SPRITE_SIZE(3, 1), TILE_ATTR_FULL(PAL0, 0, 0, 0, ballShadowLoc));
