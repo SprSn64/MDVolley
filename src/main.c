@@ -67,6 +67,7 @@ int main(bool hardReset){
 
 	VDP_setScrollingMode(HSCROLL_PLANE, VSCROLL_PLANE);
 	VDP_setScreenHeight240();
+	VDP_setPlaneSize(64, 32, 1);
 
 	loadedTiles = 0;
 
@@ -170,15 +171,15 @@ void gameLoop(){
 	ballVel[1] -= 5;
 	ballSubPos[0] += ballVel[0]; ballSubPos[1] += ballVel[1]; ballSubPos[2] += ballVel[2]; 
 	if(!between(ballSubPos[0], -255, 255)){
-		ballPos.x += negate(ballSubPos[0] < 0);
+		ballPos.x += (abs(ballSubPos[0]) >> 8) * negate(ballSubPos[0] < 0);
 		ballSubPos[0] -= (abs(ballSubPos[0]) >> 8) * 256 * negate(ballSubPos[0] < 0);
 	}
 	if(!between(ballSubPos[1], -255, 255)){
-		ballY += negate(ballSubPos[1] < 0);
+		ballY += (abs(ballSubPos[1]) >> 8) * negate(ballSubPos[1] < 0);
 		ballSubPos[1] -= (abs(ballSubPos[1]) >> 8) * 256 * negate(ballSubPos[1] < 0);
 	}
 	if(!between(ballSubPos[2], -255, 255)){
-		ballPos.y += negate(ballSubPos[2] < 0);
+		ballPos.y += (abs(ballSubPos[2]) >> 8) * negate(ballSubPos[2] < 0);
 		ballSubPos[2] -= (abs(ballSubPos[2]) >> 8) * 256 * negate(ballSubPos[2] < 0);
 	}
 
@@ -221,12 +222,21 @@ void updatePlayer(PlayerChar* plr){
 	if(between(plr->controller, CHARCONTROL_JOY1, CHARCONTROL_JOY4)){
 		u8 currJoy = plr->controller - 1;
 
-		plr->pos.x += ((inputDown[currJoy] & BUTTON_RIGHT) != 0) - ((inputDown[currJoy] & BUTTON_LEFT) != 0);
-		plr->pos.y += ((inputDown[currJoy] & BUTTON_DOWN) != 0) - ((inputDown[currJoy] & BUTTON_UP) != 0);
+		s8 plrSpeed = (inputDown[currJoy] & BUTTON_A) != 0 ? 22 : 16;
+		plr->subPos.x += plrSpeed * (((inputDown[currJoy] & BUTTON_RIGHT) != 0) - ((inputDown[currJoy] & BUTTON_LEFT) != 0));
+		plr->subPos.y += plrSpeed * (((inputDown[currJoy] & BUTTON_DOWN) != 0) - ((inputDown[currJoy] & BUTTON_UP) != 0));
 	}
-
 	if(plr->controller == CHARCONTROL_CPU){
 		cpuControl(plr);
+	}
+
+	if(!between(plr->subPos.x, -15, 15)){
+		plr->pos.x += (abs(plr->subPos.x) >> 4) * negate(plr->subPos.x < 0);
+		plr->subPos.x -= (abs(plr->subPos.x) >> 4) * 16 * negate(plr->subPos.x < 0);
+	}
+	if(!between(plr->subPos.y, -15, 15)){
+		plr->pos.y += (abs(plr->subPos.y) >> 4) * negate(plr->subPos.y < 0);
+		plr->subPos.y -= (abs(plr->subPos.y) >> 4) * 16 * negate(plr->subPos.y < 0);
 	}
 
 	if(plr->character == CHAR_GIRL){
