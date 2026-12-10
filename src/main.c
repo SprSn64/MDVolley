@@ -11,6 +11,9 @@ u32 timer = 0;
 u16 gameState = GAME_ACTIVE;
 Vector2 cameraPos = {0, 0};
 
+uint16_t targetPalette[64];
+uint16_t black = 0x0000;
+
 PlayerChar players[4];
 
 u8 between(s16 val, s16 min, s16 max){
@@ -31,6 +34,32 @@ void inputHandler(u16 joy, u16 change, u16 state){
 void setScroll(VDPPlane plane, s16 x, s16 y){
 	VDP_setHorizontalScroll(plane, x);
 	VDP_setVerticalScroll(plane, y);
+}
+
+void separateRGB(uint16_t colour, uint8_t* red, uint8_t* green, uint8_t* blue){
+	if(red) *red = 	(colour & 0xE) >> 1;
+	if(green) *green = (colour & 0xE0) >> 5;
+	if(blue) *blue = 	(colour & 0xE00) >> 9;
+}
+uint16_t combineRGB(uint8_t red, uint8_t green, uint8_t blue){
+	return (min(red, 8) << 1) + (min(green, 8) << 5) + (min(blue, 8) << 9);
+}
+
+void paletteFade(uint8_t state){ //full colour = 24
+	for(int i=0; i<64; i++){
+		uint16_t targetColour = targetPalette[i];
+
+		uint8_t red, green, blue;
+		separateRGB(targetColour, &red, &green, &blue);
+
+		red = max(red - max(24 - state, 0), 0);
+		green = max(green - max(16 - state, 0), 0);
+		blue = max(blue - max(8 - state, 0), 0);
+
+		uint16_t newColour = combineRGB(red, green, blue);
+
+		PAL_setColors(i, &newColour, 1);
+	}
 }
 
 #define HINT_COUNT 2
@@ -83,7 +112,12 @@ int main(bool hardReset){
 	//VDP_loadTileData(girlJumpTiles, playerTileLoc, 15, 0);
 
 	//Load Palettes
-	PAL_setColors(0, testPalettes, 64);
+	//PAL_setColors(0, testPalettes, 64);
+
+	for(int i=0; i<64; i++){
+		targetPalette[i] = testPalettes[i];
+		PAL_setColors(i, &black, 1);
+	}
 
 	drawText(BG_A, (Vector2){0, 4}, "YOU FUCKING IDIOT", PAL3, textTileLoc, 33);
 
@@ -132,6 +166,11 @@ int main(bool hardReset){
 	
 	while(1){
 		timer++;
+		if(timer <= 12){
+			paletteFade(timer << 1);
+			continue;
+		}
+
 		VDP_setHorizontalScroll(BG_A, -cameraPos.x); VDP_setHorizontalScroll(BG_B, -cameraPos.x);
 		currScanline = 0;
 
